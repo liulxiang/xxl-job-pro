@@ -184,8 +184,8 @@ public class JobLogController {
 				return new ReturnT<LogResult>(ReturnT.FAIL_CODE, I18nUtil.getString("joblog_logid_unvalid"));
 			}
 
-			// log cat
-			ExecutorBiz executorBiz = XxlJobScheduler.getExecutorBiz(jobLog.getExecutorAddress());
+			// log cat（使用日志专用超时，避免大日志读取被调度超时中断）
+			ExecutorBiz executorBiz = XxlJobScheduler.getLogExecutorBiz(jobLog.getExecutorAddress());
 			ReturnT<LogResult> logResult = executorBiz.log(new LogParam(jobLog.getTriggerTime().getTime(), logId, fromLineNum));
 
 			// is end

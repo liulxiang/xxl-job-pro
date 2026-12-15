@@ -106,4 +106,31 @@ public class XxlJobScheduler  {
         return executorBiz;
     }
 
+    /**
+     * 日志拉取专用客户端：使用 xxl.job.log-timeout，避免大日志读取超过调度超时被主动断开
+     */
+    private static ConcurrentMap<String, ExecutorBiz> logExecutorBizRepository = new ConcurrentHashMap<String, ExecutorBiz>();
+    public static ExecutorBiz getLogExecutorBiz(String address) throws Exception {
+        // valid
+        if (address==null || address.trim().length()==0) {
+            return null;
+        }
+
+        // load-cache
+        address = address.trim();
+        ExecutorBiz executorBiz = logExecutorBizRepository.get(address);
+        if (executorBiz != null) {
+            return executorBiz;
+        }
+
+        // set-cache
+        executorBiz = new ExecutorBizClient(address,
+                XxlJobAdminConfig.getAdminConfig().getAccessToken(),
+                XxlJobAdminConfig.getAdminConfig().getLogTimeout(),
+                false);
+
+        logExecutorBizRepository.put(address, executorBiz);
+        return executorBiz;
+    }
+
 }

@@ -19,12 +19,17 @@
 
 - 后台页面由 FreeMarker 模板升级为 Vue 2.6.14 + Element UI，初始化数据统一走 REST 接口（如 `/dashboard/initData`）
 - `application.properties` 迁移为 `application.yml`，键名与原拼写保持 1:1
-- 调度中心默认端口调整为 `8081`
+- 调度中心默认端口保持 `8080`（上下文路径 `/xxl-job-admin`）
 
 ### 构建与部署
 
 - 新增 `Dockerfile`、`docker-compose.yml`、`.dockerignore`、`.env.example`，`docker compose up -d --build` 即可拉起 MySQL 8.0 + 调度中心
 - 修复 `xxl-job-executor-sample-springboot` 的 `<parent>` 指向不存在的 `xxl-job-executor-samples` 导致干净环境全模块构建失败的问题
+
+### 修复
+
+- **执行器日志降噪**：`EmbedServer` 对连接层异常（`Connection reset by peer`、`Broken pipe`、`PrematureChannelClosureException` 等）由 `ERROR + 全栈` 降级为单行 `WARN`；响应写出前判断 channel 是否存活，写失败按 `DEBUG` 记录，避免对端读超时/空闲回收造成的日志刷屏
+- **执行日志拉取超时独立**：新增 `xxl.job.log-timeout`（默认 10 秒），「调度日志-执行日志」不再沿用 3 秒调度超时，大日志读取不会因读超时被主动断开；`ExecutorBizClient` 增加不受 1~10 秒历史钳制约束的构造重载
 
 ### 数据库
 

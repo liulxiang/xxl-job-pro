@@ -14,6 +14,14 @@ public class ExecutorBizClient implements ExecutorBiz {
     public ExecutorBizClient() {
     }
     public ExecutorBizClient(String addressUrl, String accessToken, int timeout) {
+        this(addressUrl, accessToken, timeout, true);
+    }
+
+    /**
+     * @param legacyTimeoutCap 为 true 时沿用历史上限（1~10 秒），越界回退 3 秒；
+     *                         为 false 时按传入值生效（用于日志拉取等耗时较长的请求）
+     */
+    public ExecutorBizClient(String addressUrl, String accessToken, int timeout, boolean legacyTimeoutCap) {
         this.addressUrl = addressUrl;
         this.accessToken = accessToken;
         this.timeout = timeout;
@@ -22,7 +30,11 @@ public class ExecutorBizClient implements ExecutorBiz {
         if (!this.addressUrl.endsWith("/")) {
             this.addressUrl = this.addressUrl + "/";
         }
-        if (!(this.timeout >=1 && this.timeout <= 10)) {
+        if (legacyTimeoutCap) {
+            if (!(this.timeout >= 1 && this.timeout <= 10)) {
+                this.timeout = 3;
+            }
+        } else if (this.timeout < 1) {
             this.timeout = 3;
         }
     }

@@ -285,13 +285,14 @@ docker compose build --no-cache admin # 依赖异常时强制重建
 
 | 配置项                                      | 默认值                   | 说明                                                                            |
 | ------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------- |
-| `server.port`                               | `8081`                   | 调度中心端口                                                                    |
+| `server.port`                               | `8080`                   | 调度中心端口                                                                    |
 | `server.servlet.context-path`               | `/xxl-job-admin`         | 上下文路径                                                                      |
 | `spring.datasource.*`                       | `127.0.0.1:3306/xxl_job` | 数据源，连接池 HikariCP                                                         |
 | `spring.mail.*`                             | 示例 SMTP                | 失败告警邮件，未启用可留空；`management.health.mail.enabled` 已关闭邮件健康检查 |
 | `xxl.job.accessToken`                       | `default_token`          | 调度中心与执行器通信令牌，生产必须修改                                          |
 | `xxl.job.i18n`                              | `zh_CN`                  | 可选 `zh_CN` / `zh_TC` / `en`                                                    |
-| `xxl.job.timeout`                           | `3`                      | 调度请求超时（秒）                                                              |
+| `xxl.job.timeout`                           | `3`                      | 调度请求超时（秒），仅用于触发/心跳/摘除等调度链路                              |
+| `xxl.job.log-timeout`                       | `10`                     | 调度日志-执行日志拉取超时（秒），大日志读取时避免沿用 3 秒超时被主动断开          |
 | `xxl.job.logretentiondays`                  | `30`                     | 调度日志保留天数                                                                |
 | `xxl.job.triggerpool.fast.max` / `slow.max` | `200` / `100`            | 快、慢任务线程池上限                                                            |
 | `xxl.job.openapi.timestamp.window`          | `300000`                 | OpenAPI 时间戳有效窗口（毫秒），用于防重放                                      |

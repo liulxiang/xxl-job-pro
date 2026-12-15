@@ -88,6 +88,9 @@ xxl:
     ### xxl-job, executor timeout (seconds)
     timeout: 3
 
+    ### xxl-job, log fetch timeout (seconds), used by "调度日志-执行日志" 拉取，避免大日志超时断连
+    log-timeout: 10
+
     ### xxl-job, i18n (default is zh_CN, and you can choose "zh_CN", "zh_TC" and "en")
     i18n: zh_CN
 

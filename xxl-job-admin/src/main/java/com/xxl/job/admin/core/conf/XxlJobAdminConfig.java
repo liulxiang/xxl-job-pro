@@ -58,6 +58,12 @@ public class XxlJobAdminConfig implements InitializingBean, DisposableBean {
     @Value("${xxl.job.timeout}")
     private int timeout;
 
+    /**
+     * 日志拉取专用超时（秒），默认 10；日志较大时避免沿用调度超时导致读超时断连
+     */
+    @Value("${xxl.job.log-timeout:10}")
+    private int logTimeout;
+
     @Value("${spring.mail.from}")
     private String emailFrom;
 
@@ -123,6 +129,10 @@ public class XxlJobAdminConfig implements InitializingBean, DisposableBean {
 
     public int getTimeout() {
         return timeout;
+    }
+
+    public int getLogTimeout() {
+        return logTimeout >= 1 ? logTimeout : 10;
     }
 
     public String getEmailFrom() {

@@ -14,6 +14,7 @@ import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.SocketChannel;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.handler.codec.http.*;
+import io.netty.handler.codec.PrematureChannelClosureException;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
 import io.netty.handler.ssl.SslHandler;
@@ -26,6 +27,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.net.ssl.SSLEngine;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -266,6 +268,12 @@ public class EmbedServer {
          * write response
          */
         private void writeResponse(ChannelHandlerContext ctx, boolean keepAlive, String responseJson) {
+            // 对端可能已断开（调度中心读超时、空闲连接回收），此时无需再写
+            if (ctx == null || !ctx.channel().isActive()) {
+                logger.debug(">>>>>>>>>>> xxl-job provider netty_http server skip write response, channel inactive.");
+                return;
+            }
+
             // write response
             FullHttpResponse response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, HttpResponseStatus.OK, Unpooled.copiedBuffer(responseJson, CharsetUtil.UTF_8));   //  Unpooled.wrappedBuffer(responseJson)
             response.headers().set(HttpHeaderNames.CONTENT_TYPE, "text/html;charset=UTF-8");       // HttpHeaderValues.TEXT_PLAIN.toString()
@@ -273,7 +281,16 @@ public class EmbedServer {
             if (keepAlive) {
                 response.headers().set(HttpHeaderNames.CONNECTION, HttpHeaderValues.KEEP_ALIVE);
             }
-            ctx.writeAndFlush(response);
+            // 写失败多为客户端提前关闭连接，按 debug 记录，避免污染 error 日志
+            ctx.writeAndFlush(response).addListener(new ChannelFutureListener() {
+                @Override
+                public void operationComplete(ChannelFuture future) {
+                    if (!future.isSuccess()) {
+                        logger.debug(">>>>>>>>>>> xxl-job provider netty_http server write response fail: {}",
+                                future.cause() != null ? future.cause().getMessage() : "unknown");
+                    }
+                }
+            });
         }
 
         @Override
@@ -283,8 +300,30 @@ public class EmbedServer {
 
         @Override
         public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-            logger.error(">>>>>>>>>>> xxl-job provider netty_http server caught exception", cause);
+            if (isConnectionIoError(cause)) {
+                // 对端主动断开（调度中心读超时后 disconnect、空闲连接回收、健康探测等），属正常连接生命周期，
+                // 降级为 warn 且不打印堆栈，避免日志刷屏；业务异常已在上层单独以 error 记录
+                logger.warn(">>>>>>>>>>> xxl-job provider netty_http server connection closed by peer: {}", cause.getMessage());
+            } else {
+                logger.error(">>>>>>>>>>> xxl-job provider netty_http server caught exception", cause);
+            }
             ctx.close();
+        }
+
+        /**
+         * 判断是否为连接层异常（Connection reset by peer、Broken pipe、连接被关闭、报文未读完即断开等）。
+         * 不同 JDK / 平台下类型不一致（Linux 常见 java.net.SocketException，macOS 等为 java.io.IOException），
+         * 这里统一按其共同父类 IOException 判定，并覆盖 Netty 的 PrematureChannelClosureException。
+         */
+        private boolean isConnectionIoError(Throwable cause) {
+            Throwable t = cause;
+            while (t != null) {
+                if (t instanceof IOException || t instanceof PrematureChannelClosureException) {
+                    return true;
+                }
+                t = t.getCause();
+            }
+            return false;
         }
 
         @Override
