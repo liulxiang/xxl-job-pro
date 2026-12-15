@@ -36,7 +36,7 @@ jobs:
 
       - name: Upload admin jar
         if: matrix.java == '8'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: xxl-job-admin
           path: xxl-job-admin/target/xxl-job-admin-*.jar
